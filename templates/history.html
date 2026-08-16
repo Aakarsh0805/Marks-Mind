@@ -1,0 +1,146 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prediction History - Marks Mind</title>
+  <meta name="description" content="View historical student marks predictions, deterministic grades, and access full analytical visual reports.">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+  <!-- Navigation -->
+  <header>
+    <nav class="navbar" aria-label="Main Navigation">
+      <div class="container nav-wrapper">
+        <a href="{% url 'index' %}" class="brand">
+          <div class="brand-icon">🎓</div>
+          <span>Marks Mind<span style="color: var(--primary);"></span></span>
+          <span class="brand-badge">History</span>
+        </a>
+        <ul class="nav-links">
+          {% if session.role == 'faculty' %}
+            <li class="nav-item"><a href="{% url 'faculty_dashboard' %}">Class Dashboard</a></li>
+            <li class="nav-item"><a href="{% url 'faculty_analytics' %}">Class Analytics</a></li>
+            <li class="nav-item"><a href="{% url 'predict' %}">Evaluate Student</a></li>
+          {% else %}
+            <li class="nav-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+            <li class="nav-item"><a href="{% url 'predict' %}">Enter Student Data</a></li>
+            <li class="nav-item"><a href="{% url 'history' %}" class="active">History</a></li>
+          {% endif %}
+          <li class="nav-item">
+            <span class="user-pill">
+              <span class="user-avatar">{{ session.user_name|slice:":1"|upper }}</span>
+              <span>{{ session.user_name }}</span>
+            </span>
+          </li>
+          <li class="nav-item"><a href="{% url 'logout' %}" class="btn btn-secondary btn-sm">Logout</a></li>
+        </ul>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container" style="padding-top: 2.5rem; padding-bottom: 4rem;">
+    <!-- Flash Messages -->
+    {% if messages %}
+      <div class="flash-container">
+        {% for message in messages %}
+          <div class="flash-alert {{ message.tags }}">
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+      <div>
+        <h1 class="page-title">Prediction History</h1>
+        <p class="page-subtitle">Complete chronological record of all student marks predictions generated under your account.</p>
+      </div>
+      <a href="{% url 'predict' %}" class="btn btn-primary" id="btn-history-new-predict">
+        + Enter Student Data
+      </a>
+    </div>
+
+    <div class="card">
+      {% if predictions %}
+        <div class="table-responsive">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Prediction ID</th>
+                <th>Date &amp; Time</th>
+                <th>Academic Profile</th>
+                <th>Predicted Marks</th>
+                <th>Grade</th>
+                <th>Performance</th>
+                <th style="text-align: right;">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in predictions %}
+                <tr>
+                  <td>
+                    <strong style="color: var(--primary); font-family: var(--font-mono);">
+                      #{{ p.id }}
+                    </strong>
+                  </td>
+                  <td style="color: var(--text-muted); font-size: 0.875rem;">
+                    {{ p.prediction_date|date:"Y-m-d H:i:s" }}
+                  </td>
+                  <td style="font-size: 0.875rem;">
+                    <div>Study: <strong>{{ p.study_hours }}h</strong> | Att: <strong>{{ p.attendance }}%</strong></div>
+                    <div style="color: var(--text-muted); font-size: 0.8rem;">GPA: {{ p.previous_gpa }} | Internals: {{ p.internal_marks }}</div>
+                  </td>
+                  <td>
+                    <span style="font-family: var(--font-mono); font-weight: 700; font-size: 1.15rem; color: #fff;">
+                      {{ p.predicted_marks }}
+                    </span>
+                    <span style="color: var(--text-dim); font-size: 0.85rem;">/ 100</span>
+                  </td>
+                  <td>
+                    <span class="badge badge-grade" style="padding: 0.25rem 0.75rem; font-size: 0.85rem;">
+                      {{ p.grade }}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="badge badge-performance" style="padding: 0.25rem 0.75rem; font-size: 0.85rem;">
+                      {{ p.performance }}
+                    </span>
+                  </td>
+                  <td style="text-align: right;">
+                    <a
+                      href="{% url 'result' p.id %}"
+                      class="btn btn-outline-primary btn-sm"
+                      id="btn-view-result-{{ p.id }}"
+                    >
+                      View Report →
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div style="text-align: center; padding: 3.5rem 1rem;">
+          <div style="font-size: 3.5rem; margin-bottom: 1rem; opacity: 0.6;">📜</div>
+          <h3 style="color: #fff; font-size: 1.3rem; margin-bottom: 0.5rem;">No History Available</h3>
+          <p style="color: var(--text-muted); max-width: 450px; margin: 0 auto 1.75rem;">
+            You have not recorded any predictions yet. Submit your first student record to build your history.
+          </p>
+          <a href="{% url 'predict' %}" class="btn btn-primary btn-lg">
+            Enter Student Data Now →
+          </a>
+        </div>
+      {% endif %}
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2026 Marks Mind - Powered by Machine Learning &amp; Django</p>
+    </div>
+  </footer>
+</body>
+</html>

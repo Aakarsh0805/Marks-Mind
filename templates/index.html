@@ -1,0 +1,120 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Marks Mind - Regression-Based Exam Performance Prediction</title>
+  <meta name="description" content="Predict student final examination marks using Machine Learning and Linear Regression with high accuracy and dynamic analytical visualizations.">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+  <!-- Navigation -->
+  <header>
+    <nav class="navbar" aria-label="Main Navigation">
+      <div class="container nav-wrapper">
+        <a href="{% url 'index' %}" class="brand">
+          <div class="brand-icon">🎓</div>
+          <span>Marks Mind <span style="color: var(--primary);"> </span></span>
+        </a>
+        <ul class="nav-links">
+          <li class="nav-item"><a href="{% url 'index' %}" class="active">Home</a></li>
+          {% if session.user_id %}
+            {% if session.role == 'faculty' %}
+              <li class="nav-item"><a href="{% url 'faculty_dashboard' %}">Class Dashboard</a></li>
+              <li class="nav-item"><a href="{% url 'faculty_analytics' %}">Class Analytics</a></li>
+              <li class="nav-item"><a href="{% url 'predict' %}">Evaluate Student</a></li>
+              <li class="nav-item">
+                <span class="user-pill" style="border-color: rgba(16, 185, 129, 0.3);">
+                  <span class="user-avatar" style="background: linear-gradient(135deg, var(--accent-emerald), var(--primary));">👨‍🏫</span>
+                  <span>{{ session.user_name }}</span>
+                </span>
+              </li>
+            {% else %}
+              <li class="nav-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+              <li class="nav-item"><a href="{% url 'predict' %}">Enter Student Data</a></li>
+              <li class="nav-item"><a href="{% url 'history' %}">History</a></li>
+              <li class="nav-item">
+                <span class="user-pill">
+                  <span class="user-avatar">{{ session.user_name|slice:":1"|upper }}</span>
+                  <span>{{ session.user_name }}</span>
+                </span>
+              </li>
+            {% endif %}
+            <li class="nav-item"><a href="{% url 'logout' %}" class="btn btn-secondary btn-sm">Logout</a></li>
+          {% else %}
+            <li class="nav-item"><a href="{% url 'login' %}">Login</a></li>
+            <li class="nav-item"><a href="{% url 'register' %}" class="btn btn-primary btn-sm">Register</a></li>
+            <li class="nav-item"><a href="{% url 'login' %}?role=faculty" class="btn btn-secondary btn-sm" style="border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7;"> Faculty Login</a></li>
+          {% endif %}
+        </ul>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Flash Messages -->
+  <main class="container">
+    {% if messages %}
+      <div class="flash-container">
+        {% for message in messages %}
+          <div class="flash-alert {{ message.tags }}">
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <!-- Hero Section -->
+    <section class="hero-section">
+      <div class="hero-pill">🎯 Predict. Analyze. Improve.</div>
+       
+      <h1 class="hero-title">
+        Smart Student Performance <br>
+        <span class="hero-gradient-text">Analytics</span>
+      </h1>
+      <p class="hero-desc">
+        Analyze student data, estimate academic outcomes, discover performance patterns, and visualize insights to support better academic decisions.
+      </p>
+      <div class="hero-actions">
+        {% if session.user_id %}
+          {% if session.role == 'faculty' %}
+            <a href="{% url 'faculty_dashboard' %}" class="btn btn-primary btn-lg" id="btn-hero-faculty-dash">Go to Faculty Dashboard →</a>
+            <a href="{% url 'faculty_analytics' %}" class="btn btn-secondary btn-lg" id="btn-hero-faculty-analytics">Class Analytics</a>
+          {% else %}
+            <a href="{% url 'predict' %}" class="btn btn-primary btn-lg" id="btn-hero-predict">Enter Student Data →</a>
+            <a href="{% url 'dashboard' %}" class="btn btn-secondary btn-lg" id="btn-hero-dashboard">Go to Dashboard</a>
+          {% endif %}
+        {% else %}
+          <a href="{% url 'register' %}" class="btn btn-primary btn-lg" id="btn-hero-getstarted">Get Started Free →</a>
+          <a href="{% url 'login' %}" class="btn btn-secondary btn-lg" id="btn-hero-login">Log In to Account</a>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- Feature Grid -->
+    <section class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-icon">📈</div>
+        <h3>High-Accuracy Regression</h3>
+        <p>Trained using 10 comprehensive academic metrics with validated Scikit-Learn Linear Regression model persistence (97.27% accuracy).</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">👨‍🏫</div>
+        <h3>Faculty Performance Portal</h3>
+        <p>Enables educators to review enrolled student progress, identify at-risk learners, and forecast upcoming examination outcomes.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📊</div>
+        <h3>Triple Analytical Charts</h3>
+        <p>Automatically generates Performance Analysis, Academic Baseline comparisons, and Feature Contribution visualizations for every prediction.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2026 Marks Mind - Powered by Machine Learning &amp; Django</p>
+    </div>
+  </footer>
+</body>
+</html>

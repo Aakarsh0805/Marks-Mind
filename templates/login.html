@@ -1,0 +1,96 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - Marks Mind</title>
+  <meta name="description" content="Log in to Marks Mind to access student performance predictions, faculty portal, and administrative tools.">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+  <!-- Navigation -->
+  <header>
+    <nav class="navbar" aria-label="Main Navigation">
+      <div class="container nav-wrapper">
+        <a href="{% url 'index' %}" class="brand">
+          <div class="brand-icon">🎓</div>
+          <span>Marks Mind<span style="color: var(--primary);"> </span></span>
+        </a>
+        <ul class="nav-links">
+          <li class="nav-item"><a href="{% url 'index' %}">Home</a></li>
+          <li class="nav-item"><a href="{% url 'login' %}" class="active">Login</a></li>
+          <li class="nav-item"><a href="{% url 'register' %}" class="btn btn-primary btn-sm">Register</a></li>
+        </ul>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container container-sm" style="padding-top: 3.5rem; padding-bottom: 3.5rem;">
+    <!-- Flash Messages -->
+    {% if messages %}
+      <div class="flash-container">
+        {% for message in messages %}
+          <div class="flash-alert {{ message.tags }}">
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="card card-glow">
+      <div class="card-header" style="text-align: center;">
+        <h1 class="card-title">Welcome Back</h1>
+        <p class="card-subtitle">Log in to your Student or Faculty account</p>
+      </div>
+
+      <form action="{% url 'login' %}{% if request.GET.next %}?next={{ request.GET.next }}{% endif %}" method="POST" id="form-login">
+        {% csrf_token %}
+        <div class="form-group">
+          <label class="form-label" for="login-email">Email Address</label>
+          <input
+            type="email"
+            id="login-email"
+            name="email"
+            class="form-control"
+            placeholder="name@university.edu"
+            value="{{ email|default:'' }}"
+            required
+            autocomplete="off"
+          >
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="login-password">Password</label>
+          <input
+            type="password"
+            id="login-password"
+            name="password"
+            class="form-control"
+            placeholder="••••••••"
+            required
+            autocomplete="off"
+          >
+        </div>
+
+        <div style="margin-top: 2rem;">
+          <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-submit-login">
+            Log In →
+          </button>
+        </div>
+      </form>
+
+      <div style="text-align: center; margin-top: 1.5rem; font-size: 0.9rem; color: var(--text-muted);">
+        Are you a student? <a href="{% url 'register' %}" style="font-weight: 600;">Create a Student Account</a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2026 Marks Mind - Powered by Machine Learning &amp; Django</p>
+    </div>
+  </footer>
+
+</body>
+</html>

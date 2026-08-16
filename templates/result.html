@@ -1,0 +1,230 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prediction Result #{{ prediction_id }} - Marks Mind</title>
+  <meta name="description" content="Detailed examination mark prediction report, deterministic grade, performance classification, and generated analytical charts.">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+  <!-- 1. Navigation -->
+  <header>
+    <nav class="navbar" aria-label="Main Navigation">
+      <div class="container nav-wrapper">
+        <a href="{% url 'index' %}" class="brand">
+          <div class="brand-icon">🎓</div>
+          <span>Marks Mind<span style="color: var(--primary);"></span></span>
+          <span class="brand-badge">Result #{{ prediction_id }}</span>
+        </a>
+        <ul class="nav-links">
+          {% if session.role == 'faculty' %}
+            <li class="nav-item"><a href="{% url 'faculty_dashboard' %}">Class Dashboard</a></li>
+            <li class="nav-item"><a href="{% url 'faculty_analytics' %}">Class Analytics</a></li>
+            <li class="nav-item"><a href="{% url 'predict' %}">Evaluate Student</a></li>
+          {% else %}
+            <li class="nav-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+            <li class="nav-item"><a href="{% url 'predict' %}">Enter Student Data</a></li>
+            <li class="nav-item"><a href="{% url 'history' %}">History</a></li>
+          {% endif %}
+          <li class="nav-item">
+            <span class="user-pill">
+              <span class="user-avatar">{{ session.user_name|slice:":1"|upper }}</span>
+              <span>{{ session.user_name }}</span>
+            </span>
+          </li>
+          <li class="nav-item"><a href="{% url 'logout' %}" class="btn btn-secondary btn-sm">Logout</a></li>
+        </ul>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container" style="padding-top: 2.5rem; padding-bottom: 4rem;">
+    <!-- Flash Messages -->
+    {% if messages %}
+      <div class="flash-container">
+        {% for message in messages %}
+          <div class="flash-alert {{ message.tags }}">
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <!-- 2. Prediction Completed Header -->
+    <div class="result-header">
+      <div class="hero-pill" style="margin-bottom: 0.75rem;">✨ Inference Successfully Completed</div>
+      <h1 class="page-title">Prediction Completed</h1>
+      <p class="page-subtitle" style="margin: 0 auto;">
+        Model output generated for Prediction ID <strong>#{{ prediction_id }}</strong> on {{ prediction_date }}.
+      </p>
+    </div>
+
+    <!-- 3. Prediction Summary -->
+    <section class="prediction-hero-card">
+      <div style="font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600;">
+        Predicted Examination Score
+      </div>
+
+      <div class="score-display">
+        <span class="score-number" id="predicted-marks-val">{{ prediction }}</span>
+        <span class="score-total">/ 100</span>
+      </div>
+
+      <div class="badge-row">
+        <span class="badge badge-grade">
+          <span>Grade:</span>
+          <strong>{{ grade }}</strong>
+        </span>
+        <span class="badge badge-performance">
+          <span>Performance:</span>
+          <strong>{{ performance }}</strong>
+        </span>
+      </div>
+    </section>
+
+    <!-- 4. Entered Student Information -->
+    <section style="margin-bottom: 3.5rem;">
+      <div style="margin-bottom: 1.25rem;">
+        <h2 class="section-title">Entered Student Information</h2>
+        <p class="page-subtitle">The 10 input feature values provided for this prediction run:</p>
+      </div>
+
+      <div class="values-grid">
+        <div class="value-chip">
+          <div class="value-chip-label">Study Hours</div>
+          <div class="value-chip-val">{{ values.study_hours }} <span style="font-size: 0.8rem; color: var(--text-dim);">hrs</span></div>
+        </div>
+        <div class="value-chip">
+          <div class="value-chip-label">Attendance</div>
+          <div class="value-chip-val">{{ values.attendance }}<span style="font-size: 0.8rem; color: var(--text-dim);">%</span></div>
+        </div>
+        <div class="value-chip">
+          <div class="value-chip-label">Previous Marks</div>
+          <div class="value-chip-val">{{ values.previous_marks }}</div>
+        </div>
+        <div class="value-chip">
+          <div class="value-chip-label">Assignment Marks</div>
+          <div class="value-chip-val">{{ values.assignment_marks }}</div>
+        </div>
+        <div class="value-chip">
+          <div class="value-chip-label">Internal Marks</div>
+          <div class="value-chip-val">{{ values.internal_marks }}</div>
+        </div>
+        <div class="value-chip">
+          <div class="value-chip-label">Quiz Marks</div>
+          <div class="value-chip-val">{{ values.quiz_marks }}</div>
+        </div>
+        <div class="value-chip">
+          <div class="value-chip-label">Practice Tests</div>
+          <div class="value-chip-val">{{ values.practice_tests }}</div>
+        </div>
+        <div class="value-chip">
+          <div class="value-chip-label">Sleep Hours</div>
+          <div class="value-chip-val">{{ values.sleep_hours }} <span style="font-size: 0.8rem; color: var(--text-dim);">hrs</span></div>
+        </div>
+        <div class="value-chip">
+          <div class="value-chip-label">Class Participation</div>
+          <div class="value-chip-val">{{ values.class_participation }}<span style="font-size: 0.8rem; color: var(--text-dim);">%</span></div>
+        </div>
+        <div class="value-chip">
+          <div class="value-chip-label">Previous GPA</div>
+          <div class="value-chip-val">{{ values.previous_gpa }}</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Performance Analysis Graph -->
+    <section class="graph-card" id="graph-section-performance">
+      <div class="graph-card-header">
+        <h2 class="graph-card-title">Performance Analysis</h2>
+        <p class="graph-card-desc">
+          Normalized performance visualization across all 10 student input features, enabling relative benchmarking of study discipline, attendance, and continuous assessment.
+        </p>
+      </div>
+      <div class="graph-img-wrapper">
+        {% if performance_graph %}
+          <img
+            src="{% static 'plots/' %}{{ performance_graph }}"
+            alt="Performance Analysis Graph"
+            class="graph-img"
+            id="img-performance-graph"
+          >
+        {% else %}
+          <p style="color: var(--accent-amber); padding: 2rem;">Graph visualization currently unavailable.</p>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- 6. Actual vs Predicted Marks Graph -->
+    <section class="graph-card" id="graph-section-actual-predicted">
+      <div class="graph-card-header">
+        <h2 class="graph-card-title">Actual vs Predicted Marks</h2>
+        <p class="graph-card-desc">
+          Compares the student's historical baseline performance (Previous Academic Marks) against the forecasted final examination result produced by the Linear Regression model.
+        </p>
+      </div>
+      <div class="graph-img-wrapper">
+        {% if actual_predicted_graph %}
+          <img
+            src="{% static 'plots/' %}{{ actual_predicted_graph }}"
+            alt="Actual vs Predicted Marks Graph"
+            class="graph-img"
+            id="img-actual-predicted-graph"
+          >
+        {% else %}
+          <p style="color: var(--accent-amber); padding: 2rem;">Graph visualization currently unavailable.</p>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- 7. Feature Contribution Graph -->
+    <section class="graph-card" id="graph-section-feature-contribution">
+      <div class="graph-card-header">
+        <h2 class="graph-card-title">Feature Contribution</h2>
+        <p class="graph-card-desc">
+          Model coefficient impact breakdown illustrating how each academic and behavioral factor contributed to the final predicted score.
+        </p>
+      </div>
+      <div class="graph-img-wrapper">
+        {% if feature_graph %}
+          <img
+            src="{% static 'plots/' %}{{ feature_graph }}"
+            alt="Feature Contribution Graph"
+            class="graph-img"
+            id="img-feature-graph"
+          >
+        {% else %}
+          <p style="color: var(--accent-amber); padding: 2rem;">Graph visualization currently unavailable.</p>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- 8. Actions -->
+    <div class="actions-row">
+      <a href="{% url 'predict' %}" class="btn btn-primary btn-lg" id="btn-result-predict-again">
+        ⚡ Make Another Prediction
+      </a>
+      {% if session.role == 'faculty' %}
+        <a href="{% url 'faculty_dashboard' %}" class="btn btn-secondary btn-lg" id="btn-result-faculty-dash">
+          👨‍🏫 Back to Class Dashboard
+        </a>
+      {% else %}
+        <a href="{% url 'history' %}" class="btn btn-secondary btn-lg" id="btn-result-history">
+          📜 View History
+        </a>
+        <a href="{% url 'dashboard' %}" class="btn btn-secondary btn-lg" id="btn-result-dashboard">
+          📊 Back to Dashboard
+        </a>
+      {% endif %}
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2026 Marks Mind - Powered by Machine Learning &amp; Django</p>
+    </div>
+  </footer>
+</body>
+</html>

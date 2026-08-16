@@ -1,0 +1,139 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cohort Analytics - Faculty Portal - Marks Mind</title>
+  <meta name="description" content="Cohort-level academic analytics, grade distributions, attendance correlations, and continuous assessment comparisons.">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+  <!-- Navigation -->
+  <header>
+    <nav class="navbar" aria-label="Main Navigation">
+      <div class="container nav-wrapper">
+        <a href="{% url 'faculty_dashboard' %}" class="brand">
+          <div class="brand-icon">🎓</div>
+          <span>Marks Mind <span style="color: var(--primary);"></span></span>
+          <span class="brand-badge" style="background: rgba(16, 185, 129, 0.15); color: var(--accent-emerald); border-color: rgba(16, 185, 129, 0.3);">
+            Faculty Portal
+          </span>
+        </a>
+        <ul class="nav-links">
+          <li class="nav-item"><a href="{% url 'faculty_dashboard' %}">Class Dashboard</a></li>
+          <li class="nav-item"><a href="{% url 'faculty_analytics' %}" class="active">Class Analytics</a></li>
+          <li class="nav-item"><a href="{% url 'predict' %}">Evaluate Student</a></li>
+          <li class="nav-item">
+            <span class="user-pill">
+              <span class="user-avatar" style="background: linear-gradient(135deg, var(--accent-emerald), var(--primary));">👨‍🏫</span>
+              <span>{{ session.user_name }}</span>
+            </span>
+          </li>
+          <li class="nav-item"><a href="{% url 'logout' %}" class="btn btn-secondary btn-sm">Logout</a></li>
+        </ul>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container" style="padding-top: 2.5rem; padding-bottom: 4rem;">
+    <!-- Flash Messages -->
+    {% if messages %}
+      <div class="flash-container">
+        {% for message in messages %}
+          <div class="flash-alert {{ message.tags }}">
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1.5rem; margin-bottom: 2.5rem;">
+      <div>
+        <div class="hero-pill" style="margin-bottom: 0.5rem; background: rgba(139, 92, 246, 0.12); color: #c4b5fd;">
+          📊 Cohort Level Visual Intelligence
+        </div>
+        <h1 class="page-title">Class Performance Analytics</h1>
+        <p class="page-subtitle">
+          Holistic visualization of grade distributions, attendance impacts, and continuous internal correlations across {{ students_count }} evaluated students.
+        </p>
+      </div>
+
+      <a href="{% url 'faculty_dashboard' %}" class="btn btn-secondary">
+        ← Back to Class Dashboard
+      </a>
+    </div>
+
+    {% if students_count > 0 %}
+      <!-- Chart 1: Grade Distribution -->
+      <section class="graph-card">
+        <div class="graph-card-header">
+          <h2 class="graph-card-title">1. Upcoming Exam Expected Grade Distribution</h2>
+          <p class="graph-card-desc">
+            Aggregated breakdown of projected grades across all students based on the trained Linear Regression model:
+          </p>
+        </div>
+        <div class="graph-img-wrapper">
+          {% if grade_dist_graph %}
+            <img src="{% static 'plots/' %}{{ grade_dist_graph }}" alt="Class Grade Distribution" class="graph-img">
+          {% else %}
+            <p style="color: var(--accent-amber); padding: 2rem;">Chart unavailable.</p>
+          {% endif %}
+        </div>
+      </section>
+
+      <!-- Chart 2: Attendance vs Expected Score -->
+      <section class="graph-card">
+        <div class="graph-card-header">
+          <h2 class="graph-card-title">2. Attendance Rate vs Expected Examination Marks</h2>
+          <p class="graph-card-desc">
+            Scatter plot with regression trend line demonstrating the relationship between class attendance and forecasted scores:
+          </p>
+        </div>
+        <div class="graph-img-wrapper">
+          {% if att_marks_graph %}
+            <img src="{% static 'plots/' %}{{ att_marks_graph }}" alt="Attendance vs Marks" class="graph-img">
+          {% else %}
+            <p style="color: var(--accent-amber); padding: 2rem;">Chart unavailable.</p>
+          {% endif %}
+        </div>
+      </section>
+
+      <!-- Chart 3: Internals vs Predicted Score -->
+      <section class="graph-card">
+        <div class="graph-card-header">
+          <h2 class="graph-card-title">3. Continuous Internals vs Predicted Final Examination Score</h2>
+          <p class="graph-card-desc">
+            Benchmarking continuous assessment midterms against the final examination regression forecast:
+          </p>
+        </div>
+        <div class="graph-img-wrapper">
+          {% if internals_graph %}
+            <img src="{% static 'plots/' %}{{ internals_graph }}" alt="Internals vs Prediction" class="graph-img">
+          {% else %}
+            <p style="color: var(--accent-amber); padding: 2rem;">Chart unavailable.</p>
+          {% endif %}
+        </div>
+      </section>
+
+    {% else %}
+      <div class="card" style="text-align: center; padding: 4rem 1rem;">
+        <div style="font-size: 3.5rem; margin-bottom: 1rem; opacity: 0.6;">📊</div>
+        <h3 style="color: #fff; font-size: 1.3rem; margin-bottom: 0.5rem;">Insufficient Data for Class Analytics</h3>
+        <p style="color: var(--text-muted); max-width: 450px; margin: 0 auto 1.75rem;">
+          Class analytics charts will generate automatically once students record their academic metrics and predictions.
+        </p>
+        <a href="{% url 'faculty_dashboard' %}" class="btn btn-primary">
+          Go to Class Dashboard →
+        </a>
+      </div>
+    {% endif %}
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2026 Marks Mind - Faculty Academic Management &amp; Forecasts</p>
+    </div>
+  </footer>
+</body>
+</html>

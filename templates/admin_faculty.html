@@ -1,0 +1,249 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Faculty Management - Administrator Portal - Marks Mind</title>
+  <meta name="description" content="Administrative interface for provisioning faculty member accounts, setting access credentials, and managing academic department rosters.">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+  <!-- Navigation -->
+  <header>
+    <nav class="navbar" aria-label="Main Navigation">
+      <div class="container nav-wrapper">
+        <a href="{% url 'admin_faculty' %}" class="brand">
+          <div class="brand-icon" style="background: linear-gradient(135deg, #ec4899, var(--primary));">🎓</div>
+          <span>Marks Mind <span style="color: var(--primary);"> </span></span>
+        </a>
+        <ul class="nav-links">
+          <li class="nav-item"><a href="{% url 'logout' %}" class="btn btn-secondary btn-sm" id="btn-logout">Logout</a></li>
+        </ul>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container" style="padding-top: 2.5rem; padding-bottom: 4rem;">
+    <!-- Flash Messages -->
+    {% if messages %}
+      <div class="flash-container">
+        {% for message in messages %}
+          <div class="flash-alert {{ message.tags }}">
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <!-- Admin Header -->
+    <div class="dashboard-header">
+      <div>
+        <div class="hero-pill" style="margin-bottom: 0.5rem; background: rgba(236, 72, 153, 0.12); color: #f472b6; border-color: rgba(236, 72, 153, 0.3);">
+          🔒 Administrative Access Control
+        </div>
+        <h1 class="page-title">Faculty Provisioning &amp; Management</h1>
+        <p class="page-subtitle">
+          Create and manage verified faculty accounts. Public self-registration is locked down to students only.
+        </p>
+      </div>
+    </div>
+
+    <!-- Admin KPIs -->
+    <div class="stats-grid" style="margin-bottom: 2.5rem;">
+      <div class="stat-card">
+        <div class="stat-icon" style="background: rgba(236, 72, 153, 0.12); color: #f472b6; border: 1px solid rgba(236, 72, 153, 0.2);">👨‍🏫</div>
+        <div class="stat-info">
+          <span class="stat-label">Active Faculty Members</span>
+          <span class="stat-value" id="stat-faculty-count">{{ faculty_list|length }}</span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon violet">🎓</div>
+        <div class="stat-info">
+          <span class="stat-label">Enrolled Students</span>
+          <span class="stat-value">{{ total_students }}</span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon cyan">📊</div>
+        <div class="stat-info">
+          <span class="stat-label">Total Model Predictions</span>
+          <span class="stat-value">{{ total_predictions }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Newly Provisioned Credentials Handover Card -->
+    {% if newly_provisioned %}
+      <div class="card" style="margin-bottom: 2.5rem; background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), var(--bg-surface)); border: 1px solid rgba(16, 185, 129, 0.4);">
+        <div style="display: flex; align-items: flex-start; gap: 1rem;">
+          <div style="font-size: 2rem;">📋</div>
+          <div style="width: 100%;">
+            <h2 style="font-size: 1.2rem; font-weight: 700; color: #6ee7b7; margin-bottom: 0.35rem;">
+              Faculty Account Created Successfully — Share Credentials
+            </h2>
+            <p style="color: var(--text-main); font-size: 0.95rem; margin-bottom: 1rem;">
+              Provide these login credentials directly to the faculty member. They can log in immediately at the portal login page.
+            </p>
+
+            <div style="background: var(--bg-surface-raised); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+              <div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Faculty Name</div>
+                <div style="font-weight: 700; color: #fff; font-size: 1.05rem;">{{ newly_provisioned.name }}</div>
+              </div>
+              <div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Login Email</div>
+                <div style="font-family: var(--font-mono); font-weight: 700; color: var(--accent-cyan); font-size: 1.05rem;">{{ newly_provisioned.email }}</div>
+              </div>
+              <div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Temporary Password</div>
+                <div style="font-family: var(--font-mono); font-weight: 700; color: #fde68a; font-size: 1.05rem;">{{ newly_provisioned.password }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
+    <!-- Provision New Faculty Member Form -->
+    <div class="card card-glow" style="margin-bottom: 3rem;">
+      <div class="card-header">
+        <h2 class="card-title">➕ Provision New Faculty Member</h2>
+        <p class="card-subtitle">Enter faculty details and assign initial login credentials</p>
+      </div>
+
+      <form action="{% url 'admin_faculty' %}" method="POST" id="form-provision-faculty">
+        {% csrf_token %}
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="fac-name">Faculty Full Name</label>
+            <input
+              type="text"
+              id="fac-name"
+              name="name"
+              class="form-control"
+              placeholder="e.g. Dr. Eleanor Vance"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="fac-email">Faculty Email Address</label>
+            <input
+              type="email"
+              id="fac-email"
+              name="email"
+              class="form-control"
+              placeholder="e.g. e.vance@university.edu"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <div class="form-label">
+              <span>Assigned Password</span>
+            </div>
+            <input
+              type="text"
+              id="fac-password"
+              name="password"
+              class="form-control"
+              placeholder="Min. 6 characters (e.g. Faculty#2026)"
+              minlength="6"
+              required
+            >
+          </div>
+        </div>
+
+        <div style="margin-top: 1.5rem; display: flex; justify-content: flex-end;">
+          <button type="submit" class="btn btn-primary btn-lg" id="btn-submit-provision">
+            ➕ Provision Faculty Account →
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Active Faculty Roster Table -->
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Active Faculty Department Roster</h2>
+        <p class="card-subtitle">All provisioned faculty members with authorized portal access</p>
+      </div>
+
+      {% if faculty_list %}
+        <div class="table-responsive">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>User ID</th>
+                <th>Faculty Name</th>
+                <th>Institutional Email</th>
+                <th>Date Provisioned</th>
+                <th>Role Status</th>
+                <th style="text-align: right;">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for f in faculty_list %}
+                <tr>
+                  <td>
+                    <strong style="color: var(--primary); font-family: var(--font-mono);">
+                      #{{ f.id }}
+                    </strong>
+                  </td>
+                  <td style="font-weight: 700; color: #fff;">
+                    👨‍🏫 {{ f.name }}
+                  </td>
+                  <td style="font-family: var(--font-mono); color: var(--accent-cyan); font-size: 0.9rem;">
+                    {{ f.email }}
+                  </td>
+                  <td style="color: var(--text-muted); font-size: 0.85rem;">
+                    {{ f.created_at|date:"Y-m-d H:i:s" }}
+                  </td>
+                  <td>
+                    <span class="badge" style="background: rgba(16, 185, 129, 0.12); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.3); font-size: 0.8rem;">
+                      Verified Faculty
+                    </span>
+                  </td>
+                  <td style="text-align: right;">
+                    <form action="{% url 'admin_delete_faculty' f.id %}" method="POST" style="display: inline;" onsubmit="return confirm('Are you sure you want to deprovision faculty member {{ f.name }}?');">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-secondary btn-sm" style="color: #fca5a5; border-color: rgba(244, 63, 94, 0.3);">
+                        🗑️ Revoke Access
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div style="text-align: center; padding: 3rem 1rem;">
+          <p style="color: var(--text-muted);">No faculty accounts provisioned yet.</p>
+        </div>
+      {% endif %}
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2026 Marks Mind - Administrator Governance Portal</p>
+    </div>
+  </footer>
+
+  <script>
+    function generateRandomPassword() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
+      let pass = '';
+      for (let i = 0; i < 10; i++) {
+        pass += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      document.getElementById('fac-password').value = pass;
+    }
+  </script>
+</body>
+</html>
