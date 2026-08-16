@@ -8,9 +8,9 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         User = get_user_model()
 
-        email = "aakarsh@gmail.com"
-        name = "Aakarsh"
-        password = "123456"
+        email = "EMAIL"
+        name = "NAME"
+        password = "PASSWORD"
 
         user = User.objects.filter(email=email).first()
 
