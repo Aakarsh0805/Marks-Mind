@@ -25,6 +25,12 @@ INSTALLED_APPS = [
 
 AUTH_USER_MODEL = 'prediction.User'
 
+# AUTHENTICATION_BACKENDS = [
+#     'prediction.backends.DualAuthBackend',
+#     'django.contrib.auth.backends.ModelBackend',
+# ]
+
+
 AUTHENTICATION_BACKENDS = [
     'prediction.backends.DualAuthBackend',
     'django.contrib.auth.backends.ModelBackend',
