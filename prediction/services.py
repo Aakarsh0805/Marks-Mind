@@ -25,6 +25,7 @@ FEATURE_COLUMNS = [
 
 MODEL_PATH = os.path.join(settings.BASE_DIR, 'model', 'student_marks_model.pkl')
 PLOTS_DIR = os.path.join(settings.BASE_DIR, 'static', 'plots')
+os.makedirs(PLOTS_DIR, exist_ok=True)
 DATASET_PATH = os.path.join(settings.BASE_DIR, 'dataset', 'student_marks.csv')
 
 _cached_model = None
