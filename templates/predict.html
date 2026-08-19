@@ -1,0 +1,313 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Enter Student Information - Marks Mind</title>
+  <meta name="description" content="Input 10 student academic and behavioral metrics to predict final examination marks using machine learning regression.">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+  <!-- Navigation -->
+  <header>
+    <nav class="navbar" aria-label="Main Navigation">
+      <div class="container nav-wrapper">
+        <a href="{% url 'index' %}" class="brand">
+          <div class="brand-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block; margin:auto;"><path d="M21.42 10.922a2 2 0 0 1-.019 3.836L12 19l-9.4-4.242a2 2 0 0 1-.018-3.836l9.359-4.714a2 2 0 0 1 1.9-.023z"/><path d="M22 10v6"/><path d="M6 14v.5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-.5"/></svg></div>
+          <span>Marks Mind <span style="color: var(--primary);"></span></span>
+          <span class="brand-badge">Prediction Form</span>
+        </a>
+        <ul class="nav-links">
+          {% if session.role == 'faculty' %}
+            <li class="nav-item"><a href="{% url 'faculty_dashboard' %}">Class Dashboard</a></li>
+            <li class="nav-item"><a href="{% url 'faculty_analytics' %}">Class Analytics</a></li>
+            <li class="nav-item"><a href="{% url 'predict' %}" class="active">Evaluate Student</a></li>
+          {% else %}
+            <li class="nav-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+            <li class="nav-item"><a href="{% url 'predict' %}" class="active">Enter Student Data</a></li>
+            <li class="nav-item"><a href="{% url 'history' %}">History</a></li>
+          {% endif %}
+          <li class="nav-item">
+            <span class="user-pill">
+              <span class="user-avatar">{{ session.user_name|slice:":1"|upper }}</span>
+              <span>{{ session.user_name }}</span>
+            </span>
+          </li>
+          <li class="nav-item"><a href="{% url 'logout' %}" class="btn btn-secondary btn-sm">Logout</a></li>
+        </ul>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container container-narrow" style="padding-top: 2.5rem; padding-bottom: 3.5rem;">
+    <!-- Flash Messages -->
+    {% if messages %}
+      <div class="flash-container">
+        {% for message in messages %}
+          <div class="flash-alert {{ message.tags }}">
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div style="margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+      <div>
+        <h1 class="page-title">Enter Student Information</h1>
+        <p class="page-subtitle">Enter the student's details to analyze and predict academic performance.</p>
+      </div>
+      {% if session.role == 'faculty' %}
+        <a href="{% url 'faculty_dashboard' %}" class="btn btn-secondary btn-sm" id="btn-back-dashboard">
+          ← Back to Faculty Dashboard
+        </a>
+      {% else %}
+        <a href="{% url 'dashboard' %}" class="btn btn-secondary btn-sm" id="btn-back-dashboard">
+          ← Back to Dashboard
+        </a>
+      {% endif %}
+    </div>
+
+    <!-- Quick Example Autofill Helper for convenience testing -->
+    <div style="display: flex; justify-content: flex-end; margin-bottom: 1rem;">
+      <button type="button" class="btn btn-secondary btn-sm" id="btn-autofill-example" onclick="fillBenchmarkExample()">
+        ✨ Fill Benchmark Test Data (Expected: ~91.28)
+      </button>
+    </div>
+
+    <div class="card card-glow">
+      <form action="{% url 'predict' %}" method="POST" id="form-predict">
+        {% csrf_token %}
+        <div class="form-grid">
+          <!-- 1. Study Hours -->
+          <div class="form-group">
+            <label class="form-label" for="study_hours">
+              <span>1. Study Hours</span>
+              <span class="form-hint">Range: 0 - 24 hrs</span>
+            </label>
+            <input
+              type="number"
+              step="0.1"
+              min="0"
+              max="24"
+              id="study_hours"
+              name="study_hours"
+              class="form-control"
+              placeholder="e.g. 5.0"
+              value="{{ values.study_hours|default:'' }}"
+              required
+            >
+          </div>
+
+          <!-- 2. Attendance -->
+          <div class="form-group">
+            <label class="form-label" for="attendance">
+              <span>2. Attendance</span>
+              <span class="form-hint">Range: 0 - 100 %</span>
+            </label>
+            <input
+              type="number"
+              step="0.1"
+              min="0"
+              max="100"
+              id="attendance"
+              name="attendance"
+              class="form-control"
+              placeholder="e.g. 85.0"
+              value="{{ values.attendance|default:'' }}"
+              required
+            >
+          </div>
+
+          <!-- 3. Previous Marks -->
+          <div class="form-group">
+            <label class="form-label" for="previous_marks">
+              <span>3. Previous Marks</span>
+              <span class="form-hint">Range: 0 - 100</span>
+            </label>
+            <input
+              type="number"
+              step="0.1"
+              min="0"
+              max="100"
+              id="previous_marks"
+              name="previous_marks"
+              class="form-control"
+              placeholder="e.g. 75.0"
+              value="{{ values.previous_marks|default:'' }}"
+              required
+            >
+          </div>
+
+          <!-- 4. Assignment Marks -->
+          <div class="form-group">
+            <label class="form-label" for="assignment_marks">
+              <span>4. Assignment Marks</span>
+              <span class="form-hint">Range: 0 - 100</span>
+            </label>
+            <input
+              type="number"
+              step="0.1"
+              min="0"
+              max="100"
+              id="assignment_marks"
+              name="assignment_marks"
+              class="form-control"
+              placeholder="e.g. 80.0"
+              value="{{ values.assignment_marks|default:'' }}"
+              required
+            >
+          </div>
+
+          <!-- 5. Internal Marks -->
+          <div class="form-group">
+            <label class="form-label" for="internal_marks">
+              <span>5. Internal Marks</span>
+              <span class="form-hint">Range: 0 - 100</span>
+            </label>
+            <input
+              type="number"
+              step="0.1"
+              min="0"
+              max="100"
+              id="internal_marks"
+              name="internal_marks"
+              class="form-control"
+              placeholder="e.g. 70.0"
+              value="{{ values.internal_marks|default:'' }}"
+              required
+            >
+          </div>
+
+          <!-- 6. Quiz Marks -->
+          <div class="form-group">
+            <label class="form-label" for="quiz_marks">
+              <span>6. Quiz Marks</span>
+              <span class="form-hint">Range: 0 - 100</span>
+            </label>
+            <input
+              type="number"
+              step="0.1"
+              min="0"
+              max="100"
+              id="quiz_marks"
+              name="quiz_marks"
+              class="form-control"
+              placeholder="e.g. 85.5"
+              value="{{ values.quiz_marks|default:'' }}"
+              required
+            >
+          </div>
+
+          <!-- 7. Practice Tests -->
+          <div class="form-group">
+            <label class="form-label" for="practice_tests">
+              <span>7. Practice Tests</span>
+              <span class="form-hint">Range: 0 - 50</span>
+            </label>
+            <input
+              type="number"
+              step="1"
+              min="0"
+              max="100"
+              id="practice_tests"
+              name="practice_tests"
+              class="form-control"
+              placeholder="e.g. 8"
+              value="{{ values.practice_tests|default:'' }}"
+              required
+            >
+          </div>
+
+          <!-- 8. Sleep Hours -->
+          <div class="form-group">
+            <label class="form-label" for="sleep_hours">
+              <span>8. Sleep Hours</span>
+              <span class="form-hint">Range: 0 - 24 hrs</span>
+            </label>
+            <input
+              type="number"
+              step="0.1"
+              min="0"
+              max="24"
+              id="sleep_hours"
+              name="sleep_hours"
+              class="form-control"
+              placeholder="e.g. 7.0"
+              value="{{ values.sleep_hours|default:'' }}"
+              required
+            >
+          </div>
+
+          <!-- 9. Class Participation -->
+          <div class="form-group">
+            <label class="form-label" for="class_participation">
+              <span>9. Class Participation</span>
+              <span class="form-hint">Range: 0 - 100 %</span>
+            </label>
+            <input
+              type="number"
+              step="0.1"
+              min="0"
+              max="100"
+              id="class_participation"
+              name="class_participation"
+              class="form-control"
+              placeholder="e.g. 80.0"
+              value="{{ values.class_participation|default:'' }}"
+              required
+            >
+          </div>
+
+          <!-- 10. Previous GPA -->
+          <div class="form-group">
+            <label class="form-label" for="previous_gpa">
+              <span>10. Previous GPA</span>
+              <span class="form-hint">Range: 0.0 - 10.0</span>
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              max="10"
+              id="previous_gpa"
+              name="previous_gpa"
+              class="form-control"
+              placeholder="e.g. 8.30"
+              value="{{ values.previous_gpa|default:'' }}"
+              required
+            >
+          </div>
+        </div>
+
+        <div style="margin-top: 2.5rem; text-align: center;">
+          <button type="submit" class="btn btn-primary btn-lg btn-block" id="btn-generate-prediction" style="font-size: 1.1rem;">
+             Generate Prediction &amp; Analytics
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2026 Marks Mind - Powered by Machine Learning &amp; Django</p>
+    </div>
+  </footer>
+
+  <script>
+    function fillBenchmarkExample() {
+      document.getElementById('study_hours').value = '5';
+      document.getElementById('attendance').value = '85';
+      document.getElementById('previous_marks').value = '75';
+      document.getElementById('assignment_marks').value = '80';
+      document.getElementById('internal_marks').value = '70';
+      document.getElementById('quiz_marks').value = '85.5';
+      document.getElementById('practice_tests').value = '8';
+      document.getElementById('sleep_hours').value = '7';
+      document.getElementById('class_participation').value = '80';
+      document.getElementById('previous_gpa').value = '8.3';
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,306 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Faculty Portal - Marks Mind</title>
+  <meta name="description" content="Faculty Dashboard for tracking student performance, attendance, continuous assessment, and regression-forecasted upcoming examination marks.">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+  <!-- Navigation -->
+  <header>
+    <nav class="navbar" aria-label="Main Navigation">
+      <div class="container nav-wrapper">
+        <a href="{% url 'faculty_dashboard' %}" class="brand">
+          <div class="brand-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block; margin:auto;"><path d="M21.42 10.922a2 2 0 0 1-.019 3.836L12 19l-9.4-4.242a2 2 0 0 1-.018-3.836l9.359-4.714a2 2 0 0 1 1.9-.023z"/><path d="M22 10v6"/><path d="M6 14v.5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-.5"/></svg></div>
+          <span>Marks Mind<span style="color: var(--primary);"></span></span>
+          <span class="brand-badge" style="background: rgba(16, 185, 129, 0.15); color: var(--accent-emerald); border-color: rgba(16, 185, 129, 0.3);">
+            Faculty Portal
+          </span>
+        </a>
+        <ul class="nav-links">
+          {% if session.role == 'admin' %}
+            <li class="nav-item"><a href="{% url 'admin_faculty' %}">👑 Faculty Provisioning</a></li>
+          {% endif %}
+          <li class="nav-item"><a href="{% url 'faculty_dashboard' %}" class="active">Class Dashboard</a></li>
+          <li class="nav-item"><a href="{% url 'faculty_analytics' %}">Class Analytics</a></li>
+          <li class="nav-item"><a href="{% url 'predict' %}">Evaluate Student</a></li>
+          <li class="nav-item">
+            <span class="user-pill" style="border-color: {% if session.role == 'admin' %}rgba(236, 72, 153, 0.4){% else %}rgba(16, 185, 129, 0.3){% endif %};">
+              <span class="user-avatar" style="background: {% if session.role == 'admin' %}linear-gradient(135deg, #ec4899, var(--primary)){% else %}linear-gradient(135deg, var(--accent-emerald), var(--primary)){% endif %};">
+              </span>
+              <span>{{ session.user_name }} {% if session.role == 'admin' %}(Admin){% else %}(Faculty){% endif %}</span>
+            </span>
+          </li>
+          <li class="nav-item"><a href="{% url 'logout' %}" class="btn btn-secondary btn-sm" id="btn-logout">Logout</a></li>
+        </ul>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container" style="padding-top: 2.5rem; padding-bottom: 4rem;">
+    <!-- Flash Messages -->
+    {% if messages %}
+      <div class="flash-container">
+        {% for message in messages %}
+          <div class="flash-alert {{ message.tags }}">
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <!-- Faculty Header -->
+    <div class="dashboard-header">
+      <div>
+        <div class="hero-pill" style="margin-bottom: 0.5rem; background: rgba(16, 185, 129, 0.12); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.3);">
+          👨‍🏫 Faculty Overview &amp; Diagnostics
+        </div>
+        <h1 class="page-title">Class Performance &amp; Exam Forecasts</h1>
+        <p class="page-subtitle">
+          Review your enrolled students' existing academic indicators and regression-forecasted expected scores for upcoming exams.
+        </p>
+      </div>
+      <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+        <a href="{% url 'faculty_analytics' %}" class="btn btn-primary" id="btn-view-analytics">
+          📊 View Cohort Analytics
+        </a>
+        <a href="{% url 'predict' %}" class="btn btn-secondary" id="btn-eval-student">
+           Evaluate Student Data
+        </a>
+      </div>
+    </div>
+
+    <!-- KPI Stats Grid -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon violet">👥</div>
+        <div class="stat-info">
+          <span class="stat-label">Total Enrolled Students</span>
+          <span class="stat-value">{{ total_students }}</span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon cyan">🎯</div>
+        <div class="stat-info">
+          <span class="stat-label">Class Avg Expected Score</span>
+          <span class="stat-value">{{ avg_predicted }} <span style="font-size: 1rem; color: var(--text-dim);">/ 100</span></span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon emerald">🏆</div>
+        <div class="stat-info">
+          <span class="stat-label">Distinctions (A/A+)</span>
+          <span class="stat-value">{{ distinction_count }}</span>
+        </div>
+      </div>
+
+      <div class="stat-card" style="border-color: {% if at_risk_count > 0 %}rgba(244, 63, 94, 0.3){% else %}var(--border-subtle){% endif %};">
+        <div class="stat-icon" style="background: rgba(244, 63, 94, 0.12); color: var(--accent-rose);">⚠️</div>
+        <div class="stat-info">
+          <span class="stat-label"> At-Risk Students (&lt; 60%)</span>
+          <span class="stat-value" style="color: {% if at_risk_count > 0 %}#fca5a5{% else %}#fff{% endif %};">{{ at_risk_count }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Expected Grade Breakdown Bar -->
+    <div class="card" style="margin-bottom: 2.5rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+        <h2 style="font-size: 1.15rem; font-weight: 700; color: #fff;">Expected Grade Distribution for Upcoming Exams</h2>
+        <span style="font-size: 0.85rem; color: var(--text-muted);">Evaluated: {{ evaluated_students }} / {{ total_students }} Students</span>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.85rem;">
+        <div style="background: var(--bg-surface-raised); padding: 0.85rem; border-radius: var(--radius-md); text-align: center; border: 1px solid rgba(16, 185, 129, 0.3);">
+          <div style="font-size: 0.8rem; color: var(--accent-emerald); font-weight: 700;">Grade A+ (90-100)</div>
+          <div style="font-size: 1.5rem; font-weight: 800; color: #fff; margin-top: 0.2rem;">{{ grade_counts.A_plus }}</div>
+        </div>
+
+        <div style="background: var(--bg-surface-raised); padding: 0.85rem; border-radius: var(--radius-md); text-align: center; border: 1px solid rgba(139, 92, 246, 0.3);">
+          <div style="font-size: 0.8rem; color: var(--primary); font-weight: 700;">Grade A (80-89)</div>
+          <div style="font-size: 1.5rem; font-weight: 800; color: #fff; margin-top: 0.2rem;">{{ grade_counts.A }}</div>
+        </div>
+
+        <div style="background: var(--bg-surface-raised); padding: 0.85rem; border-radius: var(--radius-md); text-align: center; border: 1px solid rgba(6, 182, 212, 0.3);">
+          <div style="font-size: 0.8rem; color: var(--accent-cyan); font-weight: 700;">Grade B (70-79)</div>
+          <div style="font-size: 1.5rem; font-weight: 800; color: #fff; margin-top: 0.2rem;">{{ grade_counts.B }}</div>
+        </div>
+
+        <div style="background: var(--bg-surface-raised); padding: 0.85rem; border-radius: var(--radius-md); text-align: center; border: 1px solid rgba(245, 158, 11, 0.3);">
+          <div style="font-size: 0.8rem; color: var(--accent-amber); font-weight: 700;">Grade C (60-69)</div>
+          <div style="font-size: 1.5rem; font-weight: 800; color: #fff; margin-top: 0.2rem;">{{ grade_counts.C }}</div>
+        </div>
+
+        <div style="background: var(--bg-surface-raised); padding: 0.85rem; border-radius: var(--radius-md); text-align: center; border: 1px solid rgba(251, 146, 60, 0.3);">
+          <div style="font-size: 0.8rem; color: #fb923c; font-weight: 700;">Grade D (50-59)</div>
+          <div style="font-size: 1.5rem; font-weight: 800; color: #fff; margin-top: 0.2rem;">{{ grade_counts.D }}</div>
+        </div>
+
+        <div style="background: var(--bg-surface-raised); padding: 0.85rem; border-radius: var(--radius-md); text-align: center; border: 1px solid rgba(244, 63, 94, 0.3);">
+          <div style="font-size: 0.8rem; color: var(--accent-rose); font-weight: 700;">Grade F (&lt; 50)</div>
+          <div style="font-size: 1.5rem; font-weight: 800; color: #fff; margin-top: 0.2rem;">{{ grade_counts.F }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Student Performance Master Directory -->
+    <div class="card card-glow">
+      <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+        <div>
+          <h2 class="card-title">Student Performance Master Directory</h2>
+          <p class="card-subtitle">Comprehensive academic status, attendance, and regression exam forecasts</p>
+        </div>
+
+        <!-- Live Search Box -->
+        <div style="position: relative; width: 100%; max-width: 320px;">
+          <input
+            type="text"
+            id="student-search-input"
+            class="form-control"
+            placeholder="🔍 Search student name, email or grade..."
+            onkeyup="filterStudentTable()"
+            style="padding-left: 2.25rem;"
+          >
+        </div>
+      </div>
+
+      {% if students %}
+        <div class="table-responsive">
+          <table class="custom-table" id="faculty-students-table">
+            <thead>
+              <tr>
+                <th>Student ID</th>
+                <th>Student Details</th>
+                <th>Attendance &amp; Study</th>
+                <th>Internals / Prev Marks</th>
+                <th>Expected Upcoming Score</th>
+                <th>Projected Grade</th>
+                <th>Status / Risk</th>
+                <th style="text-align: right;">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for s in students %}
+                <tr class="student-row">
+                  <td>
+                    <strong style="color: var(--primary); font-family: var(--font-mono);">
+                      #{{ s.user_id }}
+                    </strong>
+                  </td>
+                  <td>
+                    <div style="font-weight: 700; color: #fff;" class="student-name">{{ s.name }}</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);" class="student-email">{{ s.email }}</div>
+                  </td>
+                  <td>
+                    {% if s.attendance is not None %}
+                      <div>Att: <strong>{{ s.attendance }}%</strong></div>
+                      <div style="font-size: 0.8rem; color: var(--text-dim);">Study: {{ s.study_hours }}h/day</div>
+                    {% else %}
+                      <span style="color: var(--text-dim); font-size: 0.85rem;">Pending Entry</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if s.internal_marks is not None %}
+                      <div>Internals: <strong>{{ s.internal_marks }}</strong></div>
+                      <div style="font-size: 0.8rem; color: var(--text-dim);">Prev Marks: {{ s.previous_marks }}</div>
+                    {% else %}
+                      <span style="color: var(--text-dim); font-size: 0.85rem;">—</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if s.predicted_marks is not None %}
+                      <span style="font-family: var(--font-mono); font-weight: 800; font-size: 1.2rem; color: {% if s.predicted_marks >= 80 %}#6ee7b7{% elif s.predicted_marks >= 60 %}#fde68a{% else %}#fca5a5{% endif %};">
+                        {{ s.predicted_marks }}
+                      </span>
+                      <span style="font-size: 0.85rem; color: var(--text-dim);">/ 100</span>
+                    {% else %}
+                      <span style="color: var(--text-dim); font-size: 0.85rem;">Not Evaluated</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if s.grade %}
+                      <span class="badge badge-grade student-grade" style="padding: 0.2rem 0.6rem; font-size: 0.85rem;">
+                        {{ s.grade }}
+                      </span>
+                    {% else %}
+                      <span style="color: var(--text-dim);">—</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if s.predicted_marks is not None %}
+                      {% if s.predicted_marks >= 85 %}
+                        <span class="badge" style="background: rgba(16, 185, 129, 0.12); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); font-size: 0.75rem;">
+                          🌟 High Achiever
+                        </span>
+                      {% elif s.predicted_marks >= 60 %}
+                        <span class="badge" style="background: rgba(6, 182, 212, 0.12); color: #67e8f9; border: 1px solid rgba(6, 182, 212, 0.4); font-size: 0.75rem;">
+                          ✅ On Track
+                        </span>
+                      {% else %}
+                        <span class="badge" style="background: rgba(244, 63, 94, 0.15); color: #fca5a5; border: 1px solid rgba(244, 63, 94, 0.4); font-size: 0.75rem;">
+                          ⚠️ Needs Support
+                        </span>
+                      {% endif %}
+                    {% else %}
+                      <span class="badge" style="background: var(--bg-surface-raised); color: var(--text-dim); border: 1px solid var(--border-subtle); font-size: 0.75rem;">
+                        Awaiting Data
+                      </span>
+                    {% endif %}
+                  </td>
+                  <td style="text-align: right;">
+                    <a
+                      href="{% url 'faculty_student_detail' s.user_id %}"
+                      class="btn btn-outline-primary btn-sm"
+                      id="btn-view-student-{{ s.user_id }}"
+                    >
+                      Diagnostic Report →
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div style="text-align: center; padding: 3.5rem 1rem;">
+          <div style="font-size: 3.5rem; margin-bottom: 1rem; opacity: 0.6;">👨‍🎓</div>
+          <h3 style="color: #fff; font-size: 1.3rem; margin-bottom: 0.5rem;">No Students Registered Yet</h3>
+          <p style="color: var(--text-muted); max-width: 450px; margin: 0 auto 1.75rem;">
+            When students create their accounts and log their academic parameters, their performance analytics and exam predictions will appear here.
+          </p>
+        </div>
+      {% endif %}
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2026 Marks Mind - Faculty Academic Management &amp; Forecasts</p>
+    </div>
+  </footer>
+
+  <script>
+    function filterStudentTable() {
+      const query = document.getElementById('student-search-input').value.toLowerCase();
+      const rows = document.querySelectorAll('.student-row');
+
+      rows.forEach(row => {
+        const name = row.querySelector('.student-name')?.innerText.toLowerCase() || '';
+        const email = row.querySelector('.student-email')?.innerText.toLowerCase() || '';
+        const grade = row.querySelector('.student-grade')?.innerText.toLowerCase() || '';
+
+        if (name.includes(query) || email.includes(query) || grade.includes(query)) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+      });
+    }
+  </script>
+</body>
+</html>

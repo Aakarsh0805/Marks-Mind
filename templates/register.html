@@ -1,0 +1,121 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Registration - Marks Mind</title>
+  <meta name="description" content="Register as a student on Marks Mind to access performance predictions, visual analytics, and historical reports.">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+  <!-- Navigation -->
+  <header>
+    <nav class="navbar" aria-label="Main Navigation">
+      <div class="container nav-wrapper">
+        <a href="{% url 'index' %}" class="brand">
+          <div class="brand-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block; margin:auto;"><path d="M21.42 10.922a2 2 0 0 1-.019 3.836L12 19l-9.4-4.242a2 2 0 0 1-.018-3.836l9.359-4.714a2 2 0 0 1 1.9-.023z"/><path d="M22 10v6"/><path d="M6 14v.5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-.5"/></svg></div>
+          <span>Marks Mind<span style="color: var(--primary);"></span></span>
+        </a>
+        <ul class="nav-links">
+          <li class="nav-item"><a href="{% url 'index' %}">Home</a></li>
+          <li class="nav-item"><a href="{% url 'login' %}">Login</a></li>
+          <li class="nav-item"><a href="{% url 'register' %}" class="active">Register</a></li>
+        </ul>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container container-sm" style="padding-top: 3.5rem; padding-bottom: 3.5rem;">
+    <!-- Flash Messages -->
+    {% if messages %}
+      <div class="flash-container">
+        {% for message in messages %}
+          <div class="flash-alert {{ message.tags }}">
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="card card-glow">
+      <div class="card-header" style="text-align: center;">
+        <h1 class="card-title">Student Registration</h1>
+        <p class="card-subtitle">Create your student account to forecast examination marks</p>
+      </div>
+
+      <!-- Institutional Notice for Faculty -->
+      <div style="background: var(--bg-surface-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 0.85rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.75rem;">
+        <span style="font-size: 1.3rem;"></span>
+        <div style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.4;">
+          <strong>Are you a Faculty Member?</strong> Faculty accounts are provisioned directly by the <strong>System Administrator</strong>. Please contact your administrator for your access credentials.
+        </div>
+      </div>
+
+      <form action="{% url 'register' %}" method="POST" id="form-register">
+        {% csrf_token %}
+        <div class="form-group">
+          <label class="form-label" for="reg-name">Student Full Name</label>
+          <input
+            type="text"
+            id="reg-name"
+            name="name"
+            class="form-control"
+            placeholder="e.g. Alex Johnson"
+            value="{{ name|default:'' }}"
+            required
+            autocomplete="name"
+          >
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="reg-email">Student Email Address</label>
+          <input
+            type="email"
+            id="reg-email"
+            name="email"
+            class="form-control"
+            placeholder="student@university.edu"
+            value="{{ email|default:'' }}"
+            required
+            autocomplete="email"
+          >
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="reg-password">
+            <span>Password</span>
+            <span class="form-hint">Min. 6 characters</span>
+          </label>
+          <input
+            type="password"
+            id="reg-password"
+            name="password"
+            class="form-control"
+            placeholder="••••••••"
+            minlength="6"
+            required
+            autocomplete="new-password"
+          >
+        </div>
+
+        <div style="margin-top: 2rem;">
+          <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-submit-register">
+            Create Student Account →
+          </button>
+        </div>
+      </form>
+
+      <div style="text-align: center; margin-top: 1.5rem; font-size: 0.9rem; color: var(--text-muted);">
+        Already have an account? <a href="{% url 'login' %}" style="font-weight: 600;">Log In here</a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2026 Marks Mind - Powered by Machine Learning &amp; Django</p>
+    </div>
+  </footer>
+</body>
+</html>

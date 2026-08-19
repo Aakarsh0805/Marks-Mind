@@ -1,0 +1,121 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Administrator Access - Django Authentication Portal</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <style>
+    /* Dedicated Django Administration Branding */
+    body { background: #0d0f18; }
+    .admin-lockup {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      justify-content: center;
+      margin-bottom: 1.25rem;
+    }
+    .admin-shield {
+      width: 2.75rem;
+      height: 2.75rem;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ec4899, #8b5cf6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      box-shadow: 0 0 20px rgba(236, 72, 153, 0.35);
+    }
+    .django-badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: rgba(16, 185, 129, 0.12);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 0.2rem 0.65rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="container container-sm" style="padding-top: 5rem; padding-bottom: 5rem;">
+
+    <!-- Flash Messages -->
+    {% if messages %}
+      <div class="flash-container">
+        {% for message in messages %}
+          <div class="flash-alert {{ message.tags }}">
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="card card-glow" style="max-width: 440px; margin: 0 auto; border-color: rgba(236, 72, 153, 0.3);">
+
+      <!-- Lockup -->
+      <div style="text-align: center; margin-bottom: 1.5rem;">
+        <div class="admin-lockup">
+          <div class="admin-shield">👑</div>
+        </div>
+        <div class="django-badge-pill">🔒 Django Security Gateway</div>
+        <h1 class="card-title" style="font-size: 1.45rem;">Administrator Access</h1>
+        <p class="card-subtitle" style="font-size: 0.85rem;">
+          Restricted administrative authentication. Authorised university staff only.
+        </p>
+      </div>
+
+      <form action="{% url 'admin_login' %}" method="POST" id="form-admin-login" autocomplete="off">
+        {% csrf_token %}
+        <div class="form-group">
+          <label class="form-label" for="admin-email">Administrator Email</label>
+          <input
+            type="email"
+            id="admin-email"
+            name="email"
+            class="form-control"
+            value="{{ email|default:'' }}"
+            placeholder="admin@university.edu"
+            required
+            autocomplete="off"
+            spellcheck="false"
+          >
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="admin-password">Password</label>
+          <input
+            type="password"
+            id="admin-password"
+            name="password"
+            class="form-control"
+            placeholder="••••••••"
+            required
+            autocomplete="off"
+          >
+        </div>
+
+        <div style="margin-top: 2rem;">
+          <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-admin-login"
+            style="background: linear-gradient(135deg, #ec4899, #8b5cf6);">
+            Access Admin Portal →
+          </button>
+        </div>
+      </form>
+
+      <div style="text-align: center; margin-top: 1.5rem; font-size: 0.85rem; color: var(--text-muted);">
+        <a href="{% url 'index' %}" style="color: var(--text-dim);">← Return to Public Home</a>
+      </div>
+
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,315 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Diagnostic: {{ student.name }} - Faculty Portal</title>
+  <meta name="description" content="In-depth student diagnostic report and regression-based examination forecasts for faculty evaluation.">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+  <!-- Navigation -->
+  <header>
+    <nav class="navbar" aria-label="Main Navigation">
+      <div class="container nav-wrapper">
+        <a href="{% url 'faculty_dashboard' %}" class="brand">
+          <div class="brand-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block; margin:auto;"><path d="M21.42 10.922a2 2 0 0 1-.019 3.836L12 19l-9.4-4.242a2 2 0 0 1-.018-3.836l9.359-4.714a2 2 0 0 1 1.9-.023z"/><path d="M22 10v6"/><path d="M6 14v.5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-.5"/></svg></div>
+          <span>Marks Mind<span style="color: var(--primary);"></span></span>
+          <span class="brand-badge" style="background: rgba(16, 185, 129, 0.15); color: var(--accent-emerald); border-color: rgba(16, 185, 129, 0.3);">
+            Faculty Portal
+          </span>
+        </a>
+        <ul class="nav-links">
+          <li class="nav-item"><a href="{% url 'faculty_dashboard' %}">Class Dashboard</a></li>
+          <li class="nav-item"><a href="{% url 'faculty_analytics' %}">Class Analytics</a></li>
+          <li class="nav-item"><a href="{% url 'predict' %}">Evaluate Student</a></li>
+          <li class="nav-item">
+            <span class="user-pill">
+              <span class="user-avatar" style="background: linear-gradient(135deg, var(--accent-emerald), var(--primary));">👨‍🏫</span>
+              <span>{{ session.user_name }}</span>
+            </span>
+          </li>
+          <li class="nav-item"><a href="{% url 'logout' %}" class="btn btn-secondary btn-sm">Logout</a></li>
+        </ul>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container" style="padding-top: 2.5rem; padding-bottom: 4rem;">
+    <!-- Flash Messages -->
+    {% if messages %}
+      <div class="flash-container">
+        {% for message in messages %}
+          <div class="flash-alert {{ message.tags }}">
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <!-- Student Header -->
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1.5rem; margin-bottom: 2.5rem;">
+      <div>
+        <div class="hero-pill" style="margin-bottom: 0.5rem; background: rgba(139, 92, 246, 0.12); color: #c4b5fd;">
+          Student ID #{{ student.id }}
+        </div>
+        <h1 class="page-title">{{ student.name }}</h1>
+        <p class="page-subtitle">
+          Contact: <strong>{{ student.email }}</strong> | Registered: {{ student.created_at|date:"Y-m-d H:i:s" }} | Total Records: {{ predictions|length }}
+        </p>
+      </div>
+
+      <a href="{% url 'faculty_dashboard' %}" class="btn btn-secondary" id="btn-back-faculty">
+        ← Back to Class Dashboard
+      </a>
+    </div>
+
+    {% if latest_prediction %}
+      <!-- Expected Exam Score Summary Card -->
+      <section class="prediction-hero-card">
+        <div style="font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600;">
+          Expected Score in Upcoming Examinations
+        </div>
+
+        <div class="score-display">
+          <span class="score-number" style="color: {% if latest_prediction.predicted_marks >= 80 %}#6ee7b7{% elif latest_prediction.predicted_marks >= 60 %}#fde68a{% else %}#fca5a5{% endif %};">
+            {{ latest_prediction.predicted_marks }}
+          </span>
+          <span class="score-total">/ 100</span>
+        </div>
+
+        <div class="badge-row">
+          <span class="badge badge-grade">
+            <span>Projected Grade:</span>
+            <strong>{{ latest_prediction.grade }}</strong>
+          </span>
+          <span class="badge badge-performance">
+            <span>Performance Classification:</span>
+            <strong>{{ latest_prediction.performance }}</strong>
+          </span>
+          {% if latest_prediction.predicted_marks >= 85 %}
+            <span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4);">
+              🌟 High Achiever
+            </span>
+          {% elif latest_prediction.predicted_marks >= 60 %}
+            <span class="badge" style="background: rgba(6, 182, 212, 0.15); color: #67e8f9; border: 1px solid rgba(6, 182, 212, 0.4);">
+              ✅ On Track
+            </span>
+          {% else %}
+            <span class="badge" style="background: rgba(244, 63, 94, 0.18); color: #fca5a5; border: 1px solid rgba(244, 63, 94, 0.4);">
+              ⚠️ Critical: Academic Support Needed
+            </span>
+          {% endif %}
+        </div>
+      </section>
+
+      <!-- Student Input Metrics Breakdown -->
+      <section style="margin-bottom: 3.5rem;">
+        <div style="margin-bottom: 1.25rem;">
+          <h2 class="section-title">Academic &amp; Behavioral Indicators (Latest Evaluation)</h2>
+          <p class="page-subtitle">Evaluated parameters utilized for model inference:</p>
+        </div>
+
+        <div class="values-grid">
+          <div class="value-chip">
+            <div class="value-chip-label">Study Hours</div>
+            <div class="value-chip-val">{{ values.study_hours }} <span style="font-size: 0.8rem; color: var(--text-dim);">hrs/day</span></div>
+          </div>
+          <div class="value-chip">
+            <div class="value-chip-label">Attendance Rate</div>
+            <div class="value-chip-val" style="color: {% if values.attendance >= 75 %}#6ee7b7{% else %}#fca5a5{% endif %};">
+              {{ values.attendance }}%
+            </div>
+          </div>
+          <div class="value-chip">
+            <div class="value-chip-label">Previous Marks</div>
+            <div class="value-chip-val">{{ values.previous_marks }}</div>
+          </div>
+          <div class="value-chip">
+            <div class="value-chip-label">Assignment Marks</div>
+            <div class="value-chip-val">{{ values.assignment_marks }}</div>
+          </div>
+          <div class="value-chip">
+            <div class="value-chip-label">Internal Marks</div>
+            <div class="value-chip-val">{{ values.internal_marks }}</div>
+          </div>
+          <div class="value-chip">
+            <div class="value-chip-label">Quiz Marks</div>
+            <div class="value-chip-val">{{ values.quiz_marks }}</div>
+          </div>
+          <div class="value-chip">
+            <div class="value-chip-label">Practice Tests</div>
+            <div class="value-chip-val">{{ values.practice_tests }}</div>
+          </div>
+          <div class="value-chip">
+            <div class="value-chip-label">Sleep Hours</div>
+            <div class="value-chip-val">{{ values.sleep_hours }} <span style="font-size: 0.8rem; color: var(--text-dim);">hrs</span></div>
+          </div>
+          <div class="value-chip">
+            <div class="value-chip-label">Class Participation</div>
+            <div class="value-chip-val">{{ values.class_participation }}%</div>
+          </div>
+          <div class="value-chip">
+            <div class="value-chip-label">Previous GPA</div>
+            <div class="value-chip-val">{{ values.previous_gpa }}</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Faculty Diagnostic Recommendations Card -->
+      <section class="card" style="margin-bottom: 3rem; border-color: rgba(139, 92, 246, 0.3);">
+        <div class="card-header">
+          <h2 class="card-title">💡 Faculty Diagnostic &amp; Intervention Plan</h2>
+          <p class="card-subtitle">AI-assisted recommendations based on student's performance factors</p>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem;">
+          <div style="background: var(--bg-surface-raised); padding: 1.25rem; border-radius: var(--radius-md); border-left: 4px solid var(--accent-emerald);">
+            <h3 style="font-size: 1.05rem; font-weight: 700; color: #6ee7b7; margin-bottom: 0.35rem;">Key Strengths</h3>
+            <ul style="color: var(--text-main); font-size: 0.9rem; padding-left: 1.2rem; line-height: 1.6;">
+              {% if values.attendance >= 80 %}
+                <li>Consistent classroom attendance ({{ values.attendance }}%).</li>
+              {% endif %}
+              {% if values.internal_marks >= 75 %}
+                <li>Strong performance in continuous internal assessments ({{ values.internal_marks }} pts).</li>
+              {% endif %}
+              {% if values.previous_gpa >= 8.0 %}
+                <li>Robust foundational academic GPA ({{ values.previous_gpa }} / 10).</li>
+              {% endif %}
+              {% if values.study_hours >= 5 %}
+                <li>High daily self-study dedication ({{ values.study_hours }} hrs/day).</li>
+              {% endif %}
+              <li>Positive baseline examination engagement.</li>
+            </ul>
+          </div>
+
+          <div style="background: var(--bg-surface-raised); padding: 1.25rem; border-radius: var(--radius-md); border-left: 4px solid {% if latest_prediction.predicted_marks < 70 %}var(--accent-rose){% else %}var(--accent-amber){% endif %};">
+            <h3 style="font-size: 1.05rem; font-weight: 700; color: {% if latest_prediction.predicted_marks < 70 %}#fca5a5{% else %}#fde68a{% endif %}; margin-bottom: 0.35rem;">Actionable Interventions</h3>
+            <ul style="color: var(--text-main); font-size: 0.9rem; padding-left: 1.2rem; line-height: 1.6;">
+              {% if values.attendance < 75 %}
+                <li><strong>Urgent Attendance Counseling:</strong> Attendance is below 75% threshold ({{ values.attendance }}%).</li>
+              {% endif %}
+              {% if values.practice_tests < 5 %}
+                <li><strong>Mock Test Encouragement:</strong> Recommend completing at least 5-8 practice tests before finals.</li>
+              {% endif %}
+              {% if values.study_hours < 4 %}
+                <li><strong>Study Plan Optimization:</strong> Guide student to increase focused study hours to 4.5+ hrs.</li>
+              {% endif %}
+              {% if values.sleep_hours < 6 %}
+                <li><strong>Wellness Check:</strong> Ensure adequate rest and sleep schedule (currently {{ values.sleep_hours }}h).</li>
+              {% endif %}
+              <li>Schedule 1-on-1 faculty review session before upcoming final examinations.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 Analytical Visualizations -->
+      <section class="graph-card">
+        <div class="graph-card-header">
+          <h2 class="graph-card-title">1. Performance Analysis</h2>
+          <p class="graph-card-desc">Normalized multi-attribute benchmarking for {{ student.name }}:</p>
+        </div>
+        <div class="graph-img-wrapper">
+          {% if latest_prediction.performance_graph %}
+            <img src="{% static 'plots/' %}{{ latest_prediction.performance_graph }}" alt="Performance Analysis" class="graph-img">
+          {% else %}
+            <p style="color: var(--accent-amber); padding: 2rem;">Graph visualization currently unavailable.</p>
+          {% endif %}
+        </div>
+      </section>
+
+      <section class="graph-card">
+        <div class="graph-card-header">
+          <h2 class="graph-card-title">2. Academic Baseline vs Predicted Final Score</h2>
+          <p class="graph-card-desc">Comparing historical marks with the regression model's projected examination score:</p>
+        </div>
+        <div class="graph-img-wrapper">
+          {% if latest_prediction.actual_predicted_graph %}
+            <img src="{% static 'plots/' %}{{ latest_prediction.actual_predicted_graph }}" alt="Actual vs Predicted" class="graph-img">
+          {% else %}
+            <p style="color: var(--accent-amber); padding: 2rem;">Graph visualization currently unavailable.</p>
+          {% endif %}
+        </div>
+      </section>
+
+      <section class="graph-card">
+        <div class="graph-card-header">
+          <h2 class="graph-card-title">3. Feature Contribution Breakdown</h2>
+          <p class="graph-card-desc">Linear regression weighted impact of each factor on the forecasted marks:</p>
+        </div>
+        <div class="graph-img-wrapper">
+          {% if latest_prediction.feature_graph %}
+            <img src="{% static 'plots/' %}{{ latest_prediction.feature_graph }}" alt="Feature Contribution" class="graph-img">
+          {% else %}
+            <p style="color: var(--accent-amber); padding: 2rem;">Graph visualization currently unavailable.</p>
+          {% endif %}
+        </div>
+      </section>
+
+      <!-- All Prediction Runs Table for this Student -->
+      <div class="card" style="margin-top: 3rem;">
+        <div class="card-header">
+          <h2 class="card-title">Complete Evaluation History for {{ student.name }}</h2>
+          <p class="card-subtitle">All regression forecast instances recorded for this student</p>
+        </div>
+
+        <div class="table-responsive">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Run ID</th>
+                <th>Date</th>
+                <th>Study / Attendance</th>
+                <th>Internals / Prev</th>
+                <th>Expected Score</th>
+                <th>Grade</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in predictions %}
+                <tr>
+                  <td><strong style="color: var(--primary);">#{{ p.id }}</strong></td>
+                  <td style="color: var(--text-muted); font-size: 0.85rem;">{{ p.prediction_date|date:"Y-m-d H:i:s" }}</td>
+                  <td>{{ p.study_hours }}h / {{ p.attendance }}%</td>
+                  <td>{{ p.internal_marks }} / {{ p.previous_marks }}</td>
+                  <td>
+                    <span style="font-family: var(--font-mono); font-weight: 700; color: #fff;">{{ p.predicted_marks }}</span>
+                    <span style="font-size: 0.8rem; color: var(--text-dim);">/ 100</span>
+                  </td>
+                  <td><span class="badge badge-grade">{{ p.grade }}</span></td>
+                  <td>
+                    <a href="{% url 'result' p.id %}" class="btn btn-outline-primary btn-sm">
+                      View Full Report
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    {% else %}
+      <div class="card" style="text-align: center; padding: 4rem 1rem;">
+        <div style="font-size: 3.5rem; margin-bottom: 1rem; opacity: 0.6;">📝</div>
+        <h3 style="color: #fff; font-size: 1.3rem; margin-bottom: 0.5rem;">No Predictions Recorded for {{ student.name }}</h3>
+        <p style="color: var(--text-muted); max-width: 450px; margin: 0 auto 1.75rem;">
+          This student has not yet entered their academic parameters. You can evaluate their expected exam score using the evaluation tool.
+        </p>
+        <a href="{% url 'predict' %}" class="btn btn-primary btn-lg">
+          ⚡ Evaluate Student Marks Now →
+        </a>
+      </div>
+    {% endif %}
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2026 Marks Mind - Faculty Academic Management &amp; Forecasts</p>
+    </div>
+  </footer>
+</body>
+</html>
